@@ -119,17 +119,31 @@ bedrock.events.on('bedrock-express.configure.routes', app => {
     });
   });
 
-  // mock OID4VP verifier: an unsigned authorization request by reference
+  // mock OID4VP verifier: an unsigned authorization request by reference;
+  // `?variant=` selects a client ID form or a bad `response_uri`
   app.get('/test/oid4vp/request', (req, res) => {
+    // the request may be fetched from another origin than the verifier's
+    res.set('Access-Control-Allow-Origin', '*');
+    const {variant} = req.query;
     const responseUri = `${baseUri}/test/oid4vp/response`;
+    const otherOriginUri = new URL(responseUri);
+    otherOriginUri.hostname = '127.0.0.1';
     const encode = value => Buffer.from(JSON.stringify(value))
       .toString('base64url');
     const header = encode({alg: 'none', typ: 'oauth-authz-req+jwt'});
     const payload = encode({
-      client_id: `redirect_uri:${responseUri}`,
+      // earlier drafts pass `client_id_scheme` instead of a prefix
+      ...(variant === 'draft' ? {
+        client_id: responseUri, client_id_scheme: 'redirect_uri'
+      } : {
+        client_id: `redirect_uri:${responseUri}`
+      }),
       response_type: 'vp_token',
       response_mode: 'direct_post',
-      response_uri: responseUri,
+      ...(variant === 'no-response-uri' ? {} : {
+        response_uri: variant === 'other-origin-response' ?
+          otherOriginUri.href : responseUri
+      }),
       nonce: 'z1',
       presentation_definition: {
         id: 'z1',
