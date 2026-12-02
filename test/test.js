@@ -88,6 +88,64 @@ bedrock.events.on('bedrock-express.configure.routes', app => {
       }
     });
   });
+
+  // mock OID4VCI issuer: metadata, token endpoint, and an offer by reference
+  const issuer = `${baseUri}/test/oid4vci`;
+  const issuerMetadata = {
+    issuer,
+    credential_issuer: issuer,
+    token_endpoint: `${issuer}/token`,
+    credential_endpoint: `${issuer}/credential`,
+    credential_configurations_supported: {}
+  };
+  app.get('/test/oid4vci/.well-known/openid-credential-issuer', (req, res) =>
+    res.json(issuerMetadata));
+  app.get('/.well-known/oauth-authorization-server/test/oid4vci', (req, res) =>
+    res.json(issuerMetadata));
+  app.post('/test/oid4vci/token', (req, res) => res.json({
+    access_token: 'z1', token_type: 'bearer', expires_in: 300
+  }));
+  app.get('/test/oid4vci/offer', (req, res) => {
+    // the offer may be fetched from another origin than the issuer's
+    res.set('Access-Control-Allow-Origin', '*');
+    res.json({
+      credential_issuer: issuer,
+      credential_configuration_ids: ['ExampleCredential'],
+      grants: {
+        'urn:ietf:params:oauth:grant-type:pre-authorized_code': {
+          'pre-authorized_code': 'z1'
+        }
+      }
+    });
+  });
+
+  // mock OID4VP verifier: an unsigned authorization request by reference
+  app.get('/test/oid4vp/request', (req, res) => {
+    const responseUri = `${baseUri}/test/oid4vp/response`;
+    const encode = value => Buffer.from(JSON.stringify(value))
+      .toString('base64url');
+    const header = encode({alg: 'none', typ: 'oauth-authz-req+jwt'});
+    const payload = encode({
+      client_id: `redirect_uri:${responseUri}`,
+      response_type: 'vp_token',
+      response_mode: 'direct_post',
+      response_uri: responseUri,
+      nonce: 'z1',
+      presentation_definition: {
+        id: 'z1',
+        input_descriptors: [{
+          id: 'z1',
+          constraints: {
+            fields: [{
+              path: ['$.type'],
+              filter: {type: 'array', contains: {const: 'ExampleCredential'}}
+            }]
+          }
+        }]
+      }
+    });
+    res.type('application/oauth-authz-req+jwt').send(`${header}.${payload}.`);
+  });
 });
 
 passport.authenticate = (strategyName, options, callback) => {

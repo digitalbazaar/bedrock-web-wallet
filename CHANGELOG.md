@@ -1,5 +1,19 @@
 # bedrock-web-wallet ChangeLog
 
+## 15.12.0 - 2026-12-dd
+
+### Added
+- Allow `exchanges.createClientInteraction()` to take an OID4VCI
+  (`openid-credential-offer:`) or OID4VP (`openid4vp:`) URL as its
+  `interactionUrl`, e.g., one scanned from a QR code. An OID4VP URL must
+  include `request_uri`.
+- Add `origin` to exchanges: the origin of the party the wallet is exchanging
+  with, to show the user. It is the interaction's origin when the interaction
+  has one. For an OID4VCI or OID4VP URL received without CHAPI, the protocol
+  sets it: OID4VCI uses the offer's `credential_issuer`, not the host of
+  `credential_offer_uri`, and OID4VP uses the origin of `request_uri`.
+  `exchanges.start()` throws a `DataError` if no origin can be established.
+
 ## 15.11.3 - 2026-12-07
 
 ### Fixed
