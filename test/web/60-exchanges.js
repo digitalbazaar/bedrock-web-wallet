@@ -24,10 +24,44 @@ const offerByReferenceUrl = offerUri =>
   'openid-credential-offer://?credential_offer_uri=' +
   encodeURIComponent(offerUri);
 const responseUri = `${window.location.origin}/test/oid4vp/response`;
-const authorizationRequestUrl = 'openid4vp://?client_id=' +
-  encodeURIComponent(`redirect_uri:${responseUri}`) +
-  '&request_uri=' +
-  encodeURIComponent(`${window.location.origin}/test/oid4vp/request`);
+// the same test server, reached through a different origin
+const otherOrigin = (() => {
+  const url = new URL(window.location.origin);
+  url.hostname = '127.0.0.1';
+  return url.origin;
+})();
+const presentationDefinition = {
+  id: 'z1',
+  input_descriptors: [{
+    id: 'z1',
+    constraints: {
+      fields: [{
+        path: ['$.type'],
+        filter: {type: 'array', contains: {const: 'ExampleCredential'}}
+      }]
+    }
+  }]
+};
+// an OID4VP request by reference; `variant` is handled by the mock route
+const authorizationRequestUrl = ({
+  variant, requestOrigin = window.location.origin
+} = {}) => {
+  const clientId = variant === 'draft' ?
+    responseUri : `redirect_uri:${responseUri}`;
+  const requestUri = `${requestOrigin}/test/oid4vp/request` +
+    (variant ? `?variant=${variant}` : '');
+  return 'openid4vp://?client_id=' + encodeURIComponent(clientId) +
+    '&request_uri=' + encodeURIComponent(requestUri);
+};
+// an unsigned OID4VP request by value
+const authorizationRequestByValueUrl = 'openid4vp://?' + new URLSearchParams({
+  client_id: `redirect_uri:${responseUri}`,
+  response_type: 'vp_token',
+  response_mode: 'direct_post',
+  response_uri: responseUri,
+  nonce: 'z1',
+  presentation_definition: JSON.stringify(presentationDefinition)
+});
 
 describe('exchanges.createClientInteraction()', function() {
   it('should create an interaction from an interaction URL.', async () => {
@@ -139,26 +173,13 @@ describe('exchanges.createClientInteraction()', function() {
     protocols.should.eql({OID4VCI: offerByValueUrl});
   });
   it('should create an interaction from an OID4VP URL.', async () => {
+    const url = authorizationRequestUrl();
     const interaction = await exchanges.createClientInteraction({
-      exchangeUrl: authorizationRequestUrl
+      exchangeUrl: url
     });
     should.equal(interaction.origin, null);
     const protocols = await interaction.getProtocols();
-    protocols.should.eql({OID4VP: authorizationRequestUrl});
-  });
-  it('should fail on an OID4VP URL without "request_uri".', async () => {
-    let err;
-    try {
-      await exchanges.createClientInteraction({
-        exchangeUrl: 'openid4vp://?client_id=' +
-          encodeURIComponent(`redirect_uri:${responseUri}`)
-      });
-    } catch(e) {
-      err = e;
-    }
-    should.exist(err);
-    err.name.should.equal('NotSupportedError');
-    err.message.should.include('"request_uri"');
+    protocols.should.eql({OID4VP: url});
   });
   it('should fail on an exchange URL with another scheme.', async () => {
     let err;
@@ -285,15 +306,65 @@ describe('exchange.origin', function() {
     exchange.protocol.should.equal('OID4VCI');
     exchange.origin.should.equal(credentialRequestOrigin);
   });
-  it('should be the request origin for an OID4VP request by reference.',
+  it('should be the client ID origin, not the request host, for an OID4VP ' +
+    'request by reference.', async () => {
+    const interaction = await exchanges.createClientInteraction({
+      exchangeUrl: authorizationRequestUrl({requestOrigin: otherOrigin})
+    });
+    const exchange = await exchanges.start({interaction});
+    exchange.protocol.should.equal('OID4VP');
+    otherOrigin.should.not.equal(window.location.origin);
+    exchange.origin.should.equal(window.location.origin);
+  });
+  it('should be the client ID origin for an OID4VP request by value.',
     async () => {
       const interaction = await exchanges.createClientInteraction({
-        exchangeUrl: authorizationRequestUrl
+        exchangeUrl: authorizationRequestByValueUrl
       });
       const exchange = await exchanges.start({interaction});
       exchange.protocol.should.equal('OID4VP');
       exchange.origin.should.equal(window.location.origin);
     });
+  it('should be the client ID origin for an OID4VP request with a ' +
+    '"client_id_scheme".', async () => {
+    const interaction = await exchanges.createClientInteraction({
+      exchangeUrl: authorizationRequestUrl({
+        variant: 'draft', requestOrigin: otherOrigin
+      })
+    });
+    const exchange = await exchanges.start({interaction});
+    exchange.protocol.should.equal('OID4VP');
+    exchange.origin.should.equal(window.location.origin);
+  });
+  it('should refuse an OID4VP request whose "response_uri" is on another ' +
+    'origin.', async () => {
+    const interaction = await exchanges.createClientInteraction({
+      exchangeUrl: authorizationRequestUrl({
+        variant: 'other-origin-response'
+      })
+    });
+    let err;
+    try {
+      await exchanges.start({interaction});
+    } catch(e) {
+      err = e;
+    }
+    should.exist(err);
+    err.name.should.equal('DataError');
+  });
+  it('should refuse an OID4VP request without "response_uri".', async () => {
+    const interaction = await exchanges.createClientInteraction({
+      exchangeUrl: authorizationRequestUrl({variant: 'no-response-uri'})
+    });
+    let err;
+    try {
+      await exchanges.start({interaction});
+    } catch(e) {
+      err = e;
+    }
+    should.exist(err);
+    err.name.should.equal('DataError');
+  });
 });
 
 describe('exchanges.isInteractionUrl()', function() {

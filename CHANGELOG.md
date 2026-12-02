@@ -5,7 +5,7 @@
 ### Added
 - Add an `exchangeUrl` option to `exchanges.createClientInteraction()` that
   takes an OID4VCI (`openid-credential-offer:`) or OID4VP (`openid4vp:`) URL,
-  e.g., one scanned from a QR code. An OID4VP URL must include `request_uri`.
+  e.g., one scanned from a QR code.
 - Accept an interaction URL wrapped in an `interaction:` or `web+interaction:`
   scheme, e.g., `interaction:https://app.example/interactions/z1?iuv=1`, in
   `exchanges.createClientInteraction()` and `exchanges.isInteractionUrl()`.
@@ -13,7 +13,9 @@
   with, to show the user. It is the interaction's origin when the interaction
   has one. For an OID4VCI or OID4VP URL received without CHAPI, the protocol
   sets it: OID4VCI uses the offer's `credential_issuer`, not the host of
-  `credential_offer_uri`, and OID4VP uses the origin of `request_uri`.
+  `credential_offer_uri`. OID4VP uses the URL in a `redirect_uri` client ID,
+  not the host of `request_uri`, and requires `response_uri` to be on the
+  same origin; other client ID prefixes get no origin.
   `exchanges.start()` throws a `DataError` if no origin can be established.
 
 ## 15.11.3 - 2026-12-07
