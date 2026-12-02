@@ -8,6 +8,26 @@ const {exchanges} = webWallet;
 // served by the mock routes in `test.js`
 const interactionUrl = id =>
   `${window.location.origin}/test/interactions/${id}?iuv=1`;
+const issuer = `${window.location.origin}/test/oid4vci`;
+const offer = {
+  credential_issuer: issuer,
+  credential_configuration_ids: ['ExampleCredential'],
+  grants: {
+    'urn:ietf:params:oauth:grant-type:pre-authorized_code': {
+      'pre-authorized_code': 'z1'
+    }
+  }
+};
+const offerByValueUrl = 'openid-credential-offer://?credential_offer=' +
+  encodeURIComponent(JSON.stringify(offer));
+const offerByReferenceUrl = offerUri =>
+  'openid-credential-offer://?credential_offer_uri=' +
+  encodeURIComponent(offerUri);
+const responseUri = `${window.location.origin}/test/oid4vp/response`;
+const authorizationRequestUrl = 'openid4vp://?client_id=' +
+  encodeURIComponent(`redirect_uri:${responseUri}`) +
+  '&request_uri=' +
+  encodeURIComponent(`${window.location.origin}/test/oid4vp/request`);
 
 describe('exchanges.createClientInteraction({interactionUrl})', function() {
   it('should create an interaction from an interaction URL.', async () => {
@@ -77,6 +97,48 @@ describe('exchanges.createClientInteraction({interactionUrl})', function() {
     should.exist(err);
     err.name.should.equal('TypeError');
   });
+  it('should create an interaction from an OID4VCI URL.', async () => {
+    const interaction = await exchanges.createClientInteraction({
+      interactionUrl: offerByValueUrl
+    });
+    should.equal(interaction.origin, null);
+    const protocols = await interaction.getProtocols();
+    protocols.should.eql({OID4VCI: offerByValueUrl});
+  });
+  it('should create an interaction from an OID4VP URL.', async () => {
+    const interaction = await exchanges.createClientInteraction({
+      interactionUrl: authorizationRequestUrl
+    });
+    should.equal(interaction.origin, null);
+    const protocols = await interaction.getProtocols();
+    protocols.should.eql({OID4VP: authorizationRequestUrl});
+  });
+  it('should fail on an OID4VP URL without "request_uri".', async () => {
+    let err;
+    try {
+      await exchanges.createClientInteraction({
+        interactionUrl: 'openid4vp://?client_id=' +
+          encodeURIComponent(`redirect_uri:${responseUri}`)
+      });
+    } catch(e) {
+      err = e;
+    }
+    should.exist(err);
+    err.name.should.equal('NotSupportedError');
+    err.message.should.include('"request_uri"');
+  });
+  it('should fail on a URL with another scheme.', async () => {
+    let err;
+    try {
+      await exchanges.createClientInteraction({
+        interactionUrl: 'example:z1'
+      });
+    } catch(e) {
+      err = e;
+    }
+    should.exist(err);
+    err.name.should.equal('NotSupportedError');
+  });
 });
 
 describe('exchanges.start()', function() {
@@ -115,6 +177,62 @@ describe('exchanges.start()', function() {
     err.message.should.equal(
       'The interaction is not compatible with this wallet.');
   });
+});
+
+describe('exchange.origin', function() {
+  it('should be the interaction URL origin for VC-API.', async () => {
+    const interaction = await exchanges.createClientInteraction({
+      interactionUrl: interactionUrl('z4')
+    });
+    const exchange = await exchanges.start({interaction});
+    exchange.origin.should.equal(window.location.origin);
+  });
+  it('should be the issuer origin for an OID4VCI offer by value.',
+    async () => {
+      const interaction = await exchanges.createClientInteraction({
+        interactionUrl: offerByValueUrl
+      });
+      const exchange = await exchanges.start({interaction});
+      exchange.protocol.should.equal('OID4VCI');
+      exchange.origin.should.equal(new URL(issuer).origin);
+    });
+  it('should be the issuer origin, not the offer host, for an OID4VCI ' +
+    'offer by reference.', async () => {
+    // the same test server, reached through a different origin
+    const offerHost = new URL(window.location.origin);
+    offerHost.hostname = '127.0.0.1';
+    const offerUri = `${offerHost.origin}/test/oid4vci/offer`;
+    offerHost.origin.should.not.equal(new URL(issuer).origin);
+    const interaction = await exchanges.createClientInteraction({
+      interactionUrl: offerByReferenceUrl(offerUri)
+    });
+    const exchange = await exchanges.start({interaction});
+    exchange.protocol.should.equal('OID4VCI');
+    exchange.origin.should.equal(new URL(issuer).origin);
+  });
+  it('should be the CHAPI request origin for an OID4VCI offer received ' +
+    'through CHAPI.', async () => {
+    const credentialRequestOrigin = 'https://chapi.example';
+    const protocols = {OID4VCI: offerByValueUrl};
+    const event = {
+      type: 'credentialrequest',
+      credentialRequestOrigin,
+      credentialRequestOptions: {web: {protocols}},
+      respondWith() {}
+    };
+    const exchange = await exchanges.start({event});
+    exchange.protocol.should.equal('OID4VCI');
+    exchange.origin.should.equal(credentialRequestOrigin);
+  });
+  it('should be the request origin for an OID4VP request by reference.',
+    async () => {
+      const interaction = await exchanges.createClientInteraction({
+        interactionUrl: authorizationRequestUrl
+      });
+      const exchange = await exchanges.start({interaction});
+      exchange.protocol.should.equal('OID4VP');
+      exchange.origin.should.equal(window.location.origin);
+    });
 });
 
 describe('exchanges.isInteractionUrl()', function() {
