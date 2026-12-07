@@ -1,6 +1,6 @@
 # bedrock-web-wallet ChangeLog
 
-## 15.11.3 - 2026-12-dd
+## 15.11.3 - 2026-12-07
 
 ### Fixed
 - Use `globalThis.crypto.randomUUID()` for the default presentation
