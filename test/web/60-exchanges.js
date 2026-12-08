@@ -29,7 +29,7 @@ const authorizationRequestUrl = 'openid4vp://?client_id=' +
   '&request_uri=' +
   encodeURIComponent(`${window.location.origin}/test/oid4vp/request`);
 
-describe('exchanges.createClientInteraction({interactionUrl})', function() {
+describe('exchanges.createClientInteraction()', function() {
   it('should create an interaction from an interaction URL.', async () => {
     const interaction = await exchanges.createClientInteraction({
       interactionUrl: interactionUrl('z1')
@@ -99,7 +99,7 @@ describe('exchanges.createClientInteraction({interactionUrl})', function() {
   });
   it('should create an interaction from an OID4VCI URL.', async () => {
     const interaction = await exchanges.createClientInteraction({
-      interactionUrl: offerByValueUrl
+      exchangeUrl: offerByValueUrl
     });
     should.equal(interaction.origin, null);
     const protocols = await interaction.getProtocols();
@@ -107,7 +107,7 @@ describe('exchanges.createClientInteraction({interactionUrl})', function() {
   });
   it('should create an interaction from an OID4VP URL.', async () => {
     const interaction = await exchanges.createClientInteraction({
-      interactionUrl: authorizationRequestUrl
+      exchangeUrl: authorizationRequestUrl
     });
     should.equal(interaction.origin, null);
     const protocols = await interaction.getProtocols();
@@ -117,7 +117,7 @@ describe('exchanges.createClientInteraction({interactionUrl})', function() {
     let err;
     try {
       await exchanges.createClientInteraction({
-        interactionUrl: 'openid4vp://?client_id=' +
+        exchangeUrl: 'openid4vp://?client_id=' +
           encodeURIComponent(`redirect_uri:${responseUri}`)
       });
     } catch(e) {
@@ -127,18 +127,46 @@ describe('exchanges.createClientInteraction({interactionUrl})', function() {
     err.name.should.equal('NotSupportedError');
     err.message.should.include('"request_uri"');
   });
-  it('should fail on a URL with another scheme.', async () => {
+  it('should fail on an exchange URL with another scheme.', async () => {
     let err;
     try {
       await exchanges.createClientInteraction({
-        interactionUrl: 'example:z1'
+        exchangeUrl: interactionUrl('z1')
       });
     } catch(e) {
       err = e;
     }
     should.exist(err);
     err.name.should.equal('NotSupportedError');
+    err.message.should.include('Unsupported exchange URL');
   });
+  it('should fail on an OID4 URL as an interaction URL.', async () => {
+    let err;
+    try {
+      await exchanges.createClientInteraction({
+        interactionUrl: offerByValueUrl
+      });
+    } catch(e) {
+      err = e;
+    }
+    should.exist(err);
+    err.name.should.equal('NotSupportedError');
+    err.message.should.include('Unsupported interaction URL');
+  });
+  it('should fail with both an interaction URL and an exchange URL.',
+    async () => {
+      let err;
+      try {
+        await exchanges.createClientInteraction({
+          interactionUrl: interactionUrl('z1'),
+          exchangeUrl: offerByValueUrl
+        });
+      } catch(e) {
+        err = e;
+      }
+      should.exist(err);
+      err.name.should.equal('TypeError');
+    });
 });
 
 describe('exchanges.start()', function() {
@@ -190,7 +218,7 @@ describe('exchange.origin', function() {
   it('should be the issuer origin for an OID4VCI offer by value.',
     async () => {
       const interaction = await exchanges.createClientInteraction({
-        interactionUrl: offerByValueUrl
+        exchangeUrl: offerByValueUrl
       });
       const exchange = await exchanges.start({interaction});
       exchange.protocol.should.equal('OID4VCI');
@@ -204,7 +232,7 @@ describe('exchange.origin', function() {
     const offerUri = `${offerHost.origin}/test/oid4vci/offer`;
     offerHost.origin.should.not.equal(new URL(issuer).origin);
     const interaction = await exchanges.createClientInteraction({
-      interactionUrl: offerByReferenceUrl(offerUri)
+      exchangeUrl: offerByReferenceUrl(offerUri)
     });
     const exchange = await exchanges.start({interaction});
     exchange.protocol.should.equal('OID4VCI');
@@ -227,7 +255,7 @@ describe('exchange.origin', function() {
   it('should be the request origin for an OID4VP request by reference.',
     async () => {
       const interaction = await exchanges.createClientInteraction({
-        interactionUrl: authorizationRequestUrl
+        exchangeUrl: authorizationRequestUrl
       });
       const exchange = await exchanges.start({interaction});
       exchange.protocol.should.equal('OID4VP');

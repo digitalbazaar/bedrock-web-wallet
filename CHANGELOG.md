@@ -3,10 +3,9 @@
 ## 15.12.0 - 2026-12-dd
 
 ### Added
-- Allow `exchanges.createClientInteraction()` to take an OID4VCI
-  (`openid-credential-offer:`) or OID4VP (`openid4vp:`) URL as its
-  `interactionUrl`, e.g., one scanned from a QR code. An OID4VP URL must
-  include `request_uri`.
+- Add an `exchangeUrl` option to `exchanges.createClientInteraction()` that
+  takes an OID4VCI (`openid-credential-offer:`) or OID4VP (`openid4vp:`) URL,
+  e.g., one scanned from a QR code. An OID4VP URL must include `request_uri`.
 - Add `origin` to exchanges: the origin of the party the wallet is exchanging
   with, to show the user. It is the interaction's origin when the interaction
   has one. For an OID4VCI or OID4VP URL received without CHAPI, the protocol
