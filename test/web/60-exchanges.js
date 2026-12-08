@@ -39,6 +39,39 @@ describe('exchanges.createClientInteraction()', function() {
     protocols.vcapi.should.equal(
       `${window.location.origin}/test/exchanges/z1`);
   });
+  it('should create an interaction from an "interaction:" URL.', async () => {
+    const interaction = await exchanges.createClientInteraction({
+      interactionUrl: `interaction:${interactionUrl('z1')}`
+    });
+    interaction.origin.should.equal(window.location.origin);
+    const protocols = await interaction.getProtocols();
+    protocols.vcapi.should.equal(
+      `${window.location.origin}/test/exchanges/z1`);
+  });
+  it('should create an interaction from a "web+interaction:" URL.',
+    async () => {
+      const interaction = await exchanges.createClientInteraction({
+        interactionUrl: `web+interaction:${interactionUrl('z1')}`
+      });
+      interaction.origin.should.equal(window.location.origin);
+      const protocols = await interaction.getProtocols();
+      protocols.vcapi.should.equal(
+        `${window.location.origin}/test/exchanges/z1`);
+    });
+  it('should fail on an "interaction:" URL that wraps a non-"https:" URL.',
+    async () => {
+      let err;
+      try {
+        await exchanges.createClientInteraction({
+          interactionUrl: 'interaction:http://localhost/test/interactions/z1' +
+            '?iuv=1'
+        });
+      } catch(e) {
+        err = e;
+      }
+      should.exist(err);
+      err.name.should.equal('NotSupportedError');
+    });
   it('should fail when the URL has no "iuv=1".', async () => {
     let err;
     try {
@@ -266,6 +299,16 @@ describe('exchange.origin', function() {
 describe('exchanges.isInteractionUrl()', function() {
   it('should accept an "https:" URL with "iuv=1".', async () => {
     exchanges.isInteractionUrl({url: interactionUrl('z3')}).should.equal(true);
+  });
+  it('should accept an "interaction:" URL.', async () => {
+    exchanges.isInteractionUrl({
+      url: `interaction:${interactionUrl('z3')}`
+    }).should.equal(true);
+  });
+  it('should accept a "web+interaction:" URL.', async () => {
+    exchanges.isInteractionUrl({
+      url: `web+interaction:${interactionUrl('z3')}`
+    }).should.equal(true);
   });
   it('should reject a URL without "iuv=1".', async () => {
     exchanges.isInteractionUrl({
