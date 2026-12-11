@@ -1,6 +1,6 @@
 # bedrock-web-wallet ChangeLog
 
-## 15.12.0 - 2026-12-dd
+## 15.12.0 - 2026-12-11
 
 ### Added
 - Add an `exchangeUrl` option to `exchanges.createClientInteraction()` that
