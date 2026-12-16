@@ -62,6 +62,7 @@ Note in particular:
   the verifier's `QueryByExample` queries list `acceptedCryptosuites`, proofs
   the verifier does not accept are also removed. If that leaves a credential
   with no proof, the exchange throws a `NotSupportedError` and sends nothing.
+  `presentations.match()` leaves such credentials out of its results.
 - The local credential store is encrypted with a per-profile password supplied
   to `getCredentialStore`. That password is required to unlock local secrets.
 - Internal state (cached EDV clients and credential stores) is reset whenever

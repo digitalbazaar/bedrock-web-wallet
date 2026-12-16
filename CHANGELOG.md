@@ -16,6 +16,10 @@
   `NotSupportedError` before anything is sent. OID4VP requests are not
   affected, because the VPRs created from them have no `acceptedCryptosuites`
   in their `QueryByExample` queries.
+- Leave credentials that have no such proof out of the results of
+  `presentations.match()`, unless an accepted credential can be derived from
+  them or they have no embedded proof. `findCredentialProviders()` now finds a
+  provider when every match was left out.
 
 ### Fixed
 - Do not modify the credentials in a presentation when pruning proofs, so
