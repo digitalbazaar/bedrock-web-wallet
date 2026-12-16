@@ -42,3 +42,35 @@ export const mockCredential = {
     proofValue: 'zqvrFELnqNYWBEsqkHPhqxXuQaNf3dpsQ3s6dLgkS1jAtAwXfwxf2TirW4kyPAUHNU3TXbS7JT38aF4jtnXGwiBT'
   }
 };
+
+// signed with a throwaway key; has only an `ecdsa-sd-2023` base proof, which
+// must not be shared, but that proofs can be derived from
+export const mockSdCredential = {
+
+  '@context': [
+    'https://www.w3.org/ns/credentials/v2',
+    {
+      '@vocab': 'https://example.com/vocab#'
+    }
+  ],
+  type: [
+    'VerifiableCredential',
+    'AlumniCredential'
+  ],
+  issuer: 'did:key:zDnaegukHcSn2wxp7e7BmXzxQ8fmZ5j19e8X9BNjfAewL1sab',
+  credentialSubject: {
+    name: 'Example',
+    degree: 'Example'
+  },
+
+  proof: {
+    type: 'DataIntegrityProof',
+    created: '2026-12-15T00:00:00Z',
+    // eslint-disable-next-line @stylistic/max-len
+    verificationMethod: 'did:key:zDnaegukHcSn2wxp7e7BmXzxQ8fmZ5j19e8X9BNjfAewL1sab#zDnaegukHcSn2wxp7e7BmXzxQ8fmZ5j19e8X9BNjfAewL1sab',
+    cryptosuite: 'ecdsa-sd-2023',
+    proofPurpose: 'assertionMethod',
+    // eslint-disable-next-line @stylistic/max-len
+    proofValue: 'u2V0AhVhATrqHXEH-E2R4iC356PENv5bGQ_FCZ2uBCy65orjBY9NCq-jewgE0ZLfSn4F7DIYAD7Zk3s2CJYK05dFdm1zpHVgjgCQC5VTEeFC-idUfOD_3eNFL-xlaGyu12EqoxKEmVS6gHRRYILjIM0uYmH_hl0yG1KhJXIsly9Jy-o28f6cTxIzumcftg1hAvRililbayGmDvRMUxU6Yy3VmpqbKVyJpXwwX24eD1vfoQ3NUNeOC9YfkaWCUKC3S6VqEcLH14y_APBm520RG_FhAURALcS3HIXLoz_G2rnI8KH4XwEzL6VjcLgGNOPjJLLQuejHEWgdVtHPDaYAU837IAolvD5bmkCxQBrgcG9Q0tVhASYDiIrDaxklDPlbpwm2ZymFIoH6AXNaknUo8b1V_gIw7mNDwv1hh8p2HdE-BIHKAFf9Ozbs7FJnc7RxATUeXiYFnL2lzc3Vlcg'
+  }
+};

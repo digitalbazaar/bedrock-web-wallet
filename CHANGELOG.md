@@ -1,5 +1,30 @@
 # bedrock-web-wallet ChangeLog
 
+## 15.13.0 - 2026-12-dd
+
+### Added
+- Add a `verifiablePresentationRequest` option to
+  `presentations.pruneCredentialProofs()`. When every `QueryByExample` query
+  that matches a credential has `acceptedCryptosuites`, only proofs that use
+  one of those cryptosuites, and any allowed proofs they depend on via
+  `previousProof`, are kept. The proof allow list still applies.
+
+### Changed
+- Remove proofs that the verifier does not accept from credentials presented
+  in an exchange. If a credential has no proof that is both accepted by the
+  verifier and on the proof allow list, `exchange.next()` throws a
+  `NotSupportedError` before anything is sent. OID4VP requests are not
+  affected, because the VPRs created from them have no `acceptedCryptosuites`
+  in their `QueryByExample` queries.
+- Leave credentials that have no such proof out of the results of
+  `presentations.match()`, unless an accepted credential can be derived from
+  them or they have no embedded proof. `findCredentialProviders()` now finds a
+  provider when every match was left out.
+
+### Fixed
+- Do not modify the credentials in a presentation when pruning proofs, so
+  they can be presented again to another verifier.
+
 ## 15.12.0 - 2026-12-11
 
 ### Added
